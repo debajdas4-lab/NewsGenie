@@ -2,7 +2,7 @@
 
 ## Release identification
 
-This document describes **NewsGenie v1.2.1**, released on 2026-08-10. The version is shown in the Streamlit sidebar, response metadata, and FastAPI root endpoint so deployment and troubleshooting notes can identify the running code.
+This document describes **NewsGenie v1.2.2**, released on 2026-08-11. The version is shown in the Streamlit sidebar, response metadata, and FastAPI root endpoint so deployment and troubleshooting notes can identify the running code.
 
 Version 1.2.0 adds source-quality metadata, confidence labels, conversation context, safer provider error handling, source cards, and a `/health` endpoint. See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
