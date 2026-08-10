@@ -1,3 +1,5 @@
+import re
+
 import streamlit as st
 
 from core.config import APP_VERSION, get_settings
@@ -9,6 +11,7 @@ st.set_page_config(
     page_icon="\U0001F4F0",
     layout="wide",
 )
+
 
 st.markdown(
     """
@@ -31,19 +34,6 @@ st.markdown(
         color: #d9f3f7;
     }
 
-    .source-card {
-        padding: 0.8rem 1rem;
-        border: 1px solid #d9e3ea;
-        border-radius: 12px;
-        margin: 0.45rem 0;
-        background: #fbfdff;
-    }
-
-    .muted {
-        color: #64748b;
-        font-size: 0.86rem;
-    }
-
     .credit {
         font-size: 8px;
         color: #94a3b8;
@@ -54,6 +44,62 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+
+def clean_response(text: str) -> str:
+    """
+    Cleans display-only formatting problems from the AI response.
+    It does not change the actual source data.
+    """
+
+    if not text:
+        return "No response was produced."
+
+    # Remove Markdown links but preserve their visible text.
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+
+    # Remove standalone raw URLs.
+    text = re.sub(
+        r"https?://\S+",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+    # Replace common encoding artefacts.
+    replacements = {
+        "Â·": "|",
+        "â€¢": "•",
+        "â€“": "-",
+        "â€”": "-",
+        "â€™": "'",
+        "â€œ": '"',
+        "â€": '"',
+        "ðŸ“°": "NewsGenie",
+    }
+
+    for old_value, new_value in replacements.items():
+        text = text.replace(old_value, new_value)
+
+    # Remove excessive spaces before punctuation.
+    text = re.sub(r"[ \t]+([,.])", r"\1", text)
+
+    # Remove excessive blank lines.
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    return text.strip()
+
+
+def quality_label(score: int) -> str:
+    labels = {
+        3: "Official",
+        2: "Established",
+        1: "General web",
+        0: "Social/community",
+    }
+
+    return labels.get(score, "Unknown")
+
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -82,7 +128,12 @@ with st.sidebar:
 
     category = st.selectbox(
         "Preferred category",
-        ["general", "technology", "finance", "sports"],
+        [
+            "general",
+            "technology",
+            "finance",
+            "sports",
+        ],
     )
 
     st.caption(
@@ -99,7 +150,8 @@ with st.sidebar:
     st.divider()
 
     st.caption(
-        f"Live news: {'configured' if settings.newsapi_key else 'demo mode'}"
+        f"Live news: "
+        f"{'configured' if settings.newsapi_key else 'demo mode'}"
     )
 
     st.caption(
@@ -115,20 +167,11 @@ with st.sidebar:
     st.caption(f"NewsGenie version: {APP_VERSION}")
 
 
-def quality_label(score: int) -> str:
-    labels = {
-        3: "Official",
-        2: "Established",
-        1: "General web",
-        0: "Social/community",
-    }
-
-    return labels.get(score, "Unknown")
-
-
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+        st.markdown(
+            clean_response(message["content"])
+        )
 
 
 query = st.chat_input(
@@ -157,9 +200,11 @@ if query:
                 st.session_state.messages[-10:],
             )
 
-        response = result.get(
-            "response",
-            "No response was produced.",
+        response = clean_response(
+            result.get(
+                "response",
+                "No response was produced.",
+            )
         )
 
         st.markdown(response)
@@ -229,12 +274,17 @@ if query:
                             )
                         )
 
-                        st.markdown(
-                            f"**{title}**  \n"
+                        st.markdown(f"**{title}**")
+
+                        st.caption(
                             f"{publisher} | "
-                            f"{quality_label(quality)} | "
-                            f"[Open source]({url})"
+                            f"{quality_label(quality)}"
                         )
+
+                        if url:
+                            st.markdown(
+                                f"[Open source]({url})"
+                            )
 
         for warning in result.get("warnings", []):
             st.info(warning)
