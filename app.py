@@ -18,8 +18,20 @@ st.markdown("""
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-st.markdown('<div class="hero"><h1>📰 NewsGenie</h1><p>Your careful AI companion for current news, web research, and everyday questions.</p>><p>[Designed & developed by D.J.D.}</p></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><h1>📰 NewsGenie</h1></div>', unsafe_allow_html=True)
+st.markdown(
+    """
+    <div class="tagline">
+        Your careful AI companion for current news, web research,
+        and everyday questions.
+    </div>
 
+    <div class="credit">
+        Designed & developed by D.J.D.
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
 with st.sidebar:
     st.header("News controls")
