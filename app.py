@@ -21,6 +21,26 @@ if "messages" not in st.session_state:
 st.markdown('<div class="hero"><h1>📰 NewsGenie</h1></div>', unsafe_allow_html=True)
 st.markdown(
     """
+    <style>
+    .tagline {
+        font-size: 16px;
+        color: #64748b;
+        margin-top: -10px;
+        margin-bottom: 8px;
+    }
+
+    .credit {
+        font-size: 11px;
+        color: #94a3b8;
+        font-style: italic;
+        margin-top: 4px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+st.markdown(
+    """
     <div class="tagline">
         Your careful AI companion for current news, web research,
         and everyday questions.
