@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import streamlit as st
 
@@ -47,18 +48,19 @@ st.markdown(
 
 
 def clean_response(text: str) -> str:
-    """
-    Cleans display-only formatting problems from the AI response.
-    It does not change the actual source data.
-    """
+    """Clean display-only formatting issues from AI responses."""
 
     if not text:
         return "No response was produced."
 
-    # Remove Markdown links but preserve their visible text.
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    # Convert Markdown links into readable link text.
+    text = re.sub(
+        r"\[([^\]]+)\]\([^)]+\)",
+        r"\1",
+        text,
+    )
 
-    # Remove standalone raw URLs.
+    # Remove raw URLs from the AI-generated answer.
     text = re.sub(
         r"https?://\S+",
         "",
@@ -81,11 +83,19 @@ def clean_response(text: str) -> str:
     for old_value, new_value in replacements.items():
         text = text.replace(old_value, new_value)
 
-    # Remove excessive spaces before punctuation.
-    text = re.sub(r"[ \t]+([,.])", r"\1", text)
+    # Clean extra spaces before punctuation.
+    text = re.sub(
+        r"[ \t]+([,.])",
+        r"\1",
+        text,
+    )
 
-    # Remove excessive blank lines.
-    text = re.sub(r"\n{3,}", "\n\n", text)
+    # Limit excessive blank lines.
+    text = re.sub(
+        r"\n{3,}",
+        "\n\n",
+        text,
+    )
 
     return text.strip()
 
@@ -105,6 +115,26 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
+# Display the family verification header image.
+image_path = (
+    Path(__file__).parent
+    / "Image_news.jpg"
+)
+
+if image_path.exists():
+    st.image(
+        str(image_path),
+        use_container_width=True,
+    )
+else:
+    st.warning(
+        "Header image not found. "
+        "Please keep newsgenie-Image_news.jpg "
+        "in the same folder as app.py."
+    )
+
+
+# Main application header.
 st.markdown(
     """
     <div class="hero">
@@ -164,9 +194,12 @@ with st.sidebar:
         f"{'Groq' if settings.groq_api_key else 'fallback mode'}"
     )
 
-    st.caption(f"NewsGenie version: {APP_VERSION}")
+    st.caption(
+        f"NewsGenie version: {APP_VERSION}"
+    )
 
 
+# Display previous conversation messages.
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(
@@ -209,7 +242,10 @@ if query:
 
         st.markdown(response)
 
-        metadata = result.get("metadata", {})
+        metadata = result.get(
+            "metadata",
+            {},
+        )
 
         if metadata:
             evidence_level = metadata.get(
@@ -245,7 +281,10 @@ if query:
                 f"NewsGenie {version}"
             )
 
-            sources = metadata.get("sources", [])
+            sources = metadata.get(
+                "sources",
+                [],
+            )
 
             if sources:
                 with st.expander(
@@ -274,7 +313,9 @@ if query:
                             )
                         )
 
-                        st.markdown(f"**{title}**")
+                        st.markdown(
+                            f"**{title}**"
+                        )
 
                         st.caption(
                             f"{publisher} | "
@@ -286,7 +327,10 @@ if query:
                                 f"[Open source]({url})"
                             )
 
-        for warning in result.get("warnings", []):
+        for warning in result.get(
+            "warnings",
+            [],
+        ):
             st.info(warning)
 
         st.session_state.messages.append(
